@@ -12,7 +12,7 @@
   if (!document.getElementById(styleId)) {
     var style = document.createElement('style');
     style.id = styleId;
-    style.textContent = '.h1g-steam-ranking{font-size:14px;max-width:100%;margin:12px 0;color:inherit}.h1g-sr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.h1g-sr-tabs button,.h1g-sr-more{border:1px solid #c7cdd4;border-radius:6px;background:transparent;color:inherit;padding:7px 11px;cursor:pointer}.h1g-sr-tabs button[aria-selected="true"]{background:#e7f0fc;border-color:#729bcb;color:#193c67;font-weight:bold}.h1g-sr-table{width:100%;border-collapse:collapse}.h1g-sr-table th,.h1g-sr-table td{border-bottom:1px solid #ddd;padding:9px 6px;text-align:left}.h1g-sr-table th:nth-child(n+3),.h1g-sr-table td:nth-child(n+3){text-align:right;white-space:nowrap}.h1g-sr-table td:first-child{width:40px;font-weight:bold}.h1g-sr-table a{overflow-wrap:anywhere}.h1g-sr-positive{color:#13834a}.h1g-sr-negative{color:#b12c2c}.h1g-sr-meta{color:#777;font-size:12px;margin-top:8px}.h1g-sr-more{margin-top:12px}.h1g-sr-empty{padding:18px 0;color:#777}@media(max-width:560px){.h1g-sr-table th,.h1g-sr-table td{padding:8px 3px;font-size:12px}.h1g-sr-table th:last-child,.h1g-sr-table td:last-child{display:none}}';
+    style.textContent = '.h1g-steam-ranking{font-size:14px;max-width:100%;margin:12px 0;color:inherit}.h1g-sr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.h1g-sr-tabs button,.h1g-sr-more{border:1px solid #c7cdd4;border-radius:6px;background:transparent;color:inherit;padding:7px 11px;cursor:pointer}.h1g-sr-tabs button[aria-selected="true"]{background:#e7f0fc;border-color:#729bcb;color:#193c67;font-weight:bold}.h1g-sr-table{width:100%;border-collapse:collapse}.h1g-sr-table th,.h1g-sr-table td{border-bottom:1px solid #ddd;padding:9px 6px;text-align:left}.h1g-sr-table th:nth-child(n+3),.h1g-sr-table td:nth-child(n+3){text-align:right;white-space:nowrap}.h1g-sr-table td:first-child{width:40px;font-weight:bold}.h1g-sr-table a{overflow-wrap:anywhere}.h1g-sr-positive{color:#13834a}.h1g-sr-negative{color:#b12c2c}.h1g-sr-meta{color:#777;font-size:12px;margin-top:8px}.h1g-sr-more{margin-top:12px}.h1g-sr-empty{padding:18px 0;color:#777}@media(max-width:560px){.h1g-sr-table th,.h1g-sr-table td{padding:8px 3px;font-size:12px}.h1g-sr-table--change th:last-child,.h1g-sr-table--change td:last-child{display:none}}';
     document.head.appendChild(style);
   }
 
@@ -57,7 +57,7 @@
         more.hidden = true;
         return;
       }
-      var table = el('table', 'h1g-sr-table');
+      var table = el('table', mode === 'current' ? 'h1g-sr-table' : 'h1g-sr-table h1g-sr-table--change');
       var head = el('thead'), hr = el('tr');
       ['順位', 'ゲーム（Wiki）', '同時接続人数'].concat(mode === 'current' ? [] : ['増加人数', '増減率']).forEach(function (name) {
         hr.appendChild(el('th', '', name));
