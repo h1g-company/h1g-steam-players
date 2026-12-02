@@ -13,6 +13,7 @@
     var style = document.createElement('style');
     style.id = styleId;
     style.textContent = '.h1g-steam-ranking{font-size:14px;max-width:100%;margin:12px 0;color:inherit}.h1g-sr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.h1g-sr-tabs button,.h1g-sr-more{border:1px solid #c7cdd4;border-radius:6px;background:transparent;color:inherit;padding:7px 11px;cursor:pointer}.h1g-sr-tabs button[aria-selected="true"]{background:#e7f0fc;border-color:#729bcb;color:#193c67;font-weight:bold}.h1g-sr-table{width:100%;border-collapse:collapse}.h1g-sr-table th,.h1g-sr-table td{border-bottom:1px solid #ddd;padding:9px 6px;text-align:left}.h1g-sr-table th:nth-child(n+3),.h1g-sr-table td:nth-child(n+3){text-align:right;white-space:nowrap}.h1g-sr-table td:first-child{width:40px;font-weight:bold}.h1g-sr-table a{overflow-wrap:anywhere}.h1g-sr-positive{color:#13834a}.h1g-sr-negative{color:#b12c2c}.h1g-sr-meta{color:#777;font-size:12px;margin-top:8px}.h1g-sr-more{margin-top:12px}.h1g-sr-empty{padding:18px 0;color:#777}@media(max-width:560px){.h1g-sr-table th,.h1g-sr-table td{padding:8px 3px;font-size:12px}.h1g-sr-table--change th:last-child,.h1g-sr-table--change td:last-child{display:none}}';
+    style.textContent += '.h1g-sr-game{display:flex;align-items:center;gap:10px}.h1g-sr-logo{width:60px;height:60px;object-fit:contain;flex:none;border-radius:4px}@media(max-width:560px){.h1g-sr-logo{width:44px;height:44px}.h1g-sr-game{gap:6px}}';
     document.head.appendChild(style);
   }
 
@@ -32,6 +33,7 @@
     var limit = Math.max(1, Math.min(100, parseInt(root.dataset.limit, 10) || 20));
     var shown = limit;
     var data = null;
+    var metadata = Object.create(null);
     var tabs = el('div', 'h1g-sr-tabs');
     var body = el('div', 'h1g-sr-body', 'ランキングを読み込み中…');
     var more = el('button', 'h1g-sr-more', 'さらに表示');
@@ -68,7 +70,15 @@
         var tr = el('tr');
         tr.appendChild(el('td', '', i + 1));
         var name = el('td');
-        var link = el('a', '', item.title || item.wiki || item.appid);
+        var info = Object.prototype.hasOwnProperty.call(metadata, item.wiki) ? metadata[item.wiki] : {};
+        var link = el('a', 'h1g-sr-game');
+        if (info.image && info.image.startsWith('https://da9v1g7imu10q.cloudfront.net/images/')) {
+          var img = el('img', 'h1g-sr-logo');
+          img.src = info.image; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+          img.addEventListener('error', function () { img.remove(); });
+          link.appendChild(img);
+        }
+        link.appendChild(el('span', '', info.title || item.title || item.wiki || item.appid));
         link.href = wikiUrl(item.wiki);
         name.appendChild(link);
         tr.appendChild(name);
@@ -89,7 +99,10 @@
     fetch(SOURCE, {cache:'no-cache'}).then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
-    }).then(function (json) { data = json; draw(); }).catch(function () {
+    }).then(function (json) {
+      data = json;
+      return fetch('https://h1g-company.github.io/h1g-steam-players/wiki-metadata.json').then(function (r) { if (!r.ok) throw new Error('metadata'); return r.json(); }).then(function (m) { metadata = m; }).catch(function () {});
+    }).then(draw).catch(function () {
       body.textContent = 'ランキングを取得できませんでした。時間をおいて再読み込みしてください。';
       tabs.replaceChildren();
     });
