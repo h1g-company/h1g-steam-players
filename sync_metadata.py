@@ -15,6 +15,7 @@ ios=get("https://raw.githubusercontent.com/h1g-company/h1g-ios-salesrank/main/ma
 slugs={g["wiki"] for g in games}
 for v in ios.values():
     slugs.update(v if isinstance(v,list) else [v])
+failed=[]
 for slug in sorted(slugs):
     if not isinstance(slug,str) or not re.fullmatch(r"[A-Za-z0-9_-]+",slug): continue
     old=m.get(slug,{})
@@ -31,6 +32,12 @@ for slug in sorted(slugs):
         if not old.get("image") and image.startswith("https://da9v1g7imu10q.cloudfront.net/images/"+slug+"/"): new["image"]=image
         if new!=old: m[slug]=new
         print(slug, "OK" if new.get("title") and new.get("image") else "INCOMPLETE")
-    except Exception as e: print(slug,"ERROR",str(e))
+        if not (new.get("title") and new.get("image")): failed.append(slug)
+    except Exception as e:
+        failed.append(slug)
+        print(slug,"ERROR",str(e))
     time.sleep(2)
 p.write_text(json.dumps(m,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+
+if failed:
+    raise SystemExit("Unresolved metadata: "+", ".join(failed))
