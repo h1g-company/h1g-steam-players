@@ -15,6 +15,8 @@ UTC = timezone.utc
 DATA = Path('data')
 ARCHIVE = Path('archive')
 STATUS = Path('status/collection.json')
+RETRYABLE_HTTP = {500, 502, 503, 504}
+MAX_FETCH_ATTEMPTS = 3
 
 
 def read_json(path, default):
@@ -89,6 +91,25 @@ def fetch(appid):
     return count
 
 
+def fetch_with_retry(appid):
+    """Retry transient Steam API failures, but respect rate limits."""
+    for attempt in range(1, MAX_FETCH_ATTEMPTS + 1):
+        try:
+            return fetch(appid)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRYABLE_HTTP or attempt == MAX_FETCH_ATTEMPTS:
+                raise
+            message = f'HTTP {exc.code}'
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            if attempt == MAX_FETCH_ATTEMPTS:
+                raise
+            message = str(exc)[:250]
+        delay = 2 ** attempt + random.uniform(0, 0.5)
+        print(f'RETRY {appid}: {message} (attempt {attempt + 1}/{MAX_FETCH_ATTEMPTS}, '
+              f'waiting {delay:.1f}s)', flush=True)
+        time.sleep(delay)
+
+
 def main():
     games = read_json(Path('games.json'), [])
     all_ids = list(dict.fromkeys(int(g['appid']) for g in games if g.get('appid')))
@@ -122,13 +143,7 @@ def main():
     for index, appid in enumerate(ids, 1):
         position = offset + index
         try:
-            players = fetch(appid)
-            path = DATA / f'{appid}.json'
-            history = read_json(path, [])
-            history.append({'timestamp': datetime.now(UTC).isoformat(timespec='seconds'), 'players': players})
-            write_json(path, compact(appid, history, datetime.now(UTC)))
-            result['ok'] += 1
-            print(f'[{position}/{len(all_ids)}] OK {appid}: {players}', flush=True)
+            players = fetch_with_retry(appid)
         except urllib.error.HTTPError as exc:
             if exc.code in (404, 410):
                 result['unavailable'].append({'appid': appid, 'http': exc.code})
@@ -145,20 +160,36 @@ def main():
         except (urllib.error.URLError, TimeoutError, ValueError, OSError, json.JSONDecodeError) as exc:
             result['errors'].append({'appid': appid, 'error': str(exc)[:250]})
             print(f'[{position}/{len(all_ids)}] ERROR {appid}: {exc}', flush=True)
+        else:
+            # Keep filesystem/data errors fatal; a failed fetch must not write a
+            # fabricated zero or overwrite a previous valid observation.
+            path = DATA / f'{appid}.json'
+            history = read_json(path, [])
+            history.append({'timestamp': datetime.now(UTC).isoformat(timespec='seconds'), 'players': players})
+            write_json(path, compact(appid, history, datetime.now(UTC)))
+            result['ok'] += 1
+            print(f'[{position}/{len(all_ids)}] OK {appid}: {players}', flush=True)
 
         result['processed'] = position
         if index < len(ids) and not result['rate_limited']:
             time.sleep(2 + random.uniform(0, 0.5))
 
     result['last_saved_at'] = datetime.now(UTC).isoformat(timespec='seconds')
-    result['complete'] = (result['processed'] == len(all_ids) and not result['errors'])
-    if result['complete']:
+    result['processed_all'] = result['processed'] == len(all_ids) and not result['rate_limited']
+    result['complete'] = result['processed_all'] and not result['errors']
+    if result['processed_all']:
         result['finished_at'] = result['last_saved_at']
     write_json(STATUS, result)
     print(f"Checkpoint: {result['processed']}/{result['total']}, {result['ok']} OK, "
           f"{len(result['unavailable'])} unavailable, {len(result['errors'])} errors", flush=True)
-    if result['errors']:
+    # A per-title failure should not abort subsequent 100-title batches.
+    # Stop on a rate limit, or if a finished run with errors got no valid data.
+    if result['rate_limited'] or (result['processed_all'] and result['errors'] and not result['ok']):
         raise SystemExit(1)
+    if result['processed_all'] and result['errors']:
+        print(f"::warning::Steam player collection finished with {len(result['errors'])} "
+              f"failed title(s); previous observations retained. See status/collection.json.",
+              flush=True)
 
 
 if __name__ == '__main__':
