@@ -72,7 +72,7 @@
         var name = el('td');
         var info = Object.prototype.hasOwnProperty.call(metadata, item.wiki) ? metadata[item.wiki] : {};
         var link = el('a', 'h1g-sr-game');
-        if (info.image && info.image.startsWith('https://da9v1g7imu10q.cloudfront.net/images/')) {
+        if (info.image && (info.image.startsWith('https://da9v1g7imu10q.cloudfront.net/images/') || info.image.startsWith('https://images.h1g.jp/images/'))) {
           var img = el('img', 'h1g-sr-logo');
           img.src = info.image; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
           img.addEventListener('error', function () { img.remove(); });
