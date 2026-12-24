@@ -29,7 +29,11 @@ for slug in sorted(slugs):
         image=next((x["imageinfo"][0]["url"] for x in pages if x.get("imageinfo")),"")
         new=dict(old)
         if not old.get("title") and title and title.lower() not in ("mediawiki","ヘイグ",slug.lower()): new["title"]=unescape(title)
-        if not old.get("image") and image.startswith("https://da9v1g7imu10q.cloudfront.net/images/"+slug+"/"): new["image"]=image
+        if not old.get("image"):
+            prefix="https://images.h1g.jp/images/"+slug+"/"
+            legacy="https://da9v1g7imu10q.cloudfront.net/images/"+slug+"/"
+            if image.startswith(prefix): new["image"]=image
+            elif image.startswith(legacy): new["image"]=prefix+image[len(legacy):]
         if new!=old: m[slug]=new
         print(slug, "OK" if new.get("title") and new.get("image") else "INCOMPLETE")
         if not (new.get("title") and new.get("image")): failed.append(slug)
